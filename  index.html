@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Board Game: Present & Past Tenses · A2 (Multiplayer)</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --dark-green: #3c4a42;
+    --soft-green: #d8e5d8;
+    --soft-purple: #e6dff0;
+    --soft-cream: #fcfaf5;
+    --border: #4a5550;
+    --text: #27302c;
+    --muted: #5a6660;
+    --p1: #2563eb;
+    --p2: #db2777;
+    --p3: #d97706;
+    --p4: #059669;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px 14px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .top-bar {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .title-block h1 {
+    font-family: Georgia, serif;
+    font-size: 21px;
+    color: var(--dark-green);
+  }
+  .title-block p {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1.5px solid #cbd5e1;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .btn {
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: #e2e8f0; }
+  .btn-dice {
+    background: var(--dark-green);
+    color: #fff;
+    border-color: var(--dark-green);
+  }
+  .btn-dice:hover { background: #2b3630; }
+  .btn-live {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+  .dice-box {
+    min-width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--soft-purple);
+    border: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 17px;
+    color: var(--dark-green);
+  }
+
+  /* Live Room Panel */
+  .live-bar {
+    width: 100%;
+    max-width: 980px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+  }
+  .live-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .live-bar input {
+    padding: 6px 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+    width: 135px;
+  }
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #94a3b8;
+    display: inline-block;
+  }
+  .status-dot.online { background: #16a34a; box-shadow: 0 0 0 3px #dcfce7; }
+  .status-dot.connecting { background: #f59e0b; }
+
+  .log-strip {
+    width: 100%;
+    max-width: 980px;
+    background: #fcfaf5;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 6px 12px;
+    margin-bottom: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 12.5px;
+    color: #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Board Grid */
+  .board-wrap {
+    width: 100%;
+    max-width: 980px;
+    background: #e9e6df;
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    box-shadow: 0 6px 20px rgba(39, 48, 44, 0.08);
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .cell {
+    background: var(--soft-cream);
+    border: 1.8px solid var(--border);
+    min-height: 122px;
+    padding: 8px 10px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .cell:hover { transform: translateY(-1px); }
+  .cell.dark {
+    background: var(--dark-green);
+    color: #ffffff;
+    justify-content: center;
+    padding-bottom: 10px;
+  }
+  .cell.green { background: var(--soft-green); }
+  .cell.purple { background: var(--soft-purple); }
+  .cell-num {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .cell-text {
+    font-size: 15px;
+    line-height: 1.32;
+    color: var(--text);
+    margin: auto 0;
+  }
+  .cell.dark .cell-text {
+    color: #ffffff;
+    font-size: 28px;
+  }
+  .cell.special .cell-text { font-size: 18px; line-height: 1.25; }
+  .heart { display: block; font-size: 20px; margin-top: 6px; }
+
+  .tokens-tray {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    right: 6px;
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    pointer-events: none;
+  }
+  .token {
+    padding: 2px 7px;
+    height: 22px;
+    border-radius: 999px;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    font-family: sans-serif;
+    white-space: nowrap;
+  }
+  .t1 { background: var(--p1); }
+  .t2 { background: var(--p2); }
+  .t3 { background: var(--p3); }
+  .t4 { background: var(--p4); }
+
+  .legend {
+    width: 100%;
+    max-width: 980px;
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .token-selector {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+  }
+  .sel-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    color: #fff;
+    opacity: 0.55;
+  }
+  .sel-pill.active {
+    opacity: 1;
+    border-color: #0f172a;
+    transform: scale(1.05);
+  }
+
+  @media (max-width: 680px) {
+    .board { grid-template-columns: repeat(2, 1fr); }
+    .cell { min-height: 105px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="title-block">
+      <h1>Speaking Board Game · A2 Tenses (Live)</h1>
+      <p>Present Simple · Present Continuous · Past Simple · Past Continuous</p>
+    </div>
+
+    <div class="controls">
+      <div class="dice-box" id="diceVal">🎲</div>
+      <button class="btn btn-dice" onclick="rollDice()">Roll Dice</button>
+      <button class="btn" onclick="resetTokens()">Reset</button>
+    </div>
+  </div>
+
+  <!-- Live Multiplayer Sync Bar -->
+  <div class="live-bar">
+    <div class="live-group">
+      <span class="status-dot" id="statusDot"></span>
+      <strong id="statusText">Офлайн-режим</strong>
+      <input type="text" id="roomInput" placeholder="Код комнаты (напр. 7742)" maxlength="20">
+      <input type="text" id="nameInput" placeholder="Ваше имя (Учитель)" maxlength="14">
+      <button class="btn btn-live" onclick="joinRoom()">Подключиться</button>
+      <button class="btn" onclick="copyInviteLink()">🔗 Ссылка ученицам</button>
+    </div>
+    <div style="color:var(--muted); font-size:12px;">
+      Участники в комнате: <strong id="peersCount">1</strong>
+    </div>
+  </div>
+
+  <div class="log-strip">
+    <span id="lastAction">Подсказка: введите код комнаты и нажмите «Подключиться», затем отправьте ссылку ученицам.</span>
+    <span id="roomBadge" style="font-weight:700; color:#1d4ed8;"></span>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="legend">
+    <div class="token-selector">
+      <span>Чью фишку двигать (клик по клетке):</span>
+      <button class="sel-pill t1 active" id="pill-0" onclick="setActivePlayer(0, this)">Учитель</button>
+      <button class="sel-pill t2" id="pill-1" onclick="setActivePlayer(1, this)">Ученица 1</button>
+      <button class="sel-pill t3" id="pill-2" onclick="setActivePlayer(2, this)">Ученица 2</button>
+      <button class="sel-pill t4" id="pill-3" onclick="setActivePlayer(3, this)">Ученица 3</button>
+    </div>
+    <div>Все ходы и броски кубика мгновенно видны всем в одной комнате.</div>
+  </div>
+
+<script>
+const cellsData = [
+  { type: "dark", num: "", text: "Start" },
+  { type: "cream", num: "1", text: "Every morning I usually ..." },
+  { type: "purple", num: "2", text: "... right now, at this moment." },
+  { type: "cream", num: "3", text: "Yesterday evening I ..." },
+  { type: "green special", num: "4", text: "Move forward 2 spaces" },
+
+  { type: "purple", num: "5", text: "... at 8 p.m. yesterday." },
+  { type: "cream", num: "6", text: "I never ... on Sundays." },
+  { type: "cream", num: "7", text: "Look! Someone is ..." },
+  { type: "purple", num: "8", text: "... when the phone rang." },
+  { type: "cream", num: "9", text: "Last weekend my friends and I ..." },
+
+  { type: "cream", num: "10", text: "How often do you ... ?" },
+  { type: "purple", num: "11", text: "... while I was walking home." },
+  { type: "purple special", num: "12", text: "Miss a turn!" },
+  { type: "cream", num: "13", text: "Today I am wearing ... because ..." },
+  { type: "cream", num: "14", text: "Two days ago I didn't ..." },
+
+  { type: "purple", num: "15", text: "... while my parents were sleeping." },
+  { type: "cream", num: "16", text: "My best friend always ..." },
+  { type: "cream", num: "17", text: "What were you doing at 7 a.m. ... ?" },
+  { type: "green special", num: "18", text: "Move forward 2 spaces" },
+  { type: "purple", num: "19", text: "... at the moment, so I can't talk." },
+
+  { type: "cream", num: "20", text: "When I was a child, I ..." },
+  { type: "cream", num: "21", text: "Are you ... anything interesting this week?" },
+  { type: "purple", num: "22", text: "... when it suddenly started to rain." },
+  { type: "cream", num: "23", text: "In my free time I love ..." },
+  { type: "purple", num: "24", text: "... yesterday afternoon." },
+
+  { type: "dark", num: "", text: "Finish", heart: true },
+  { type: "purple", num: "25", text: "... before I went to bed last night." },
+  { type: "cream", num: "26", text: "Right now my teacher is ..." },
+  { type: "purple", num: "27", text: "... when I saw my friend." },
+  { type: "cream", num: "28", text: "On Mondays I usually ..." }
+];
+
+let state = {
+  positions: [0, 0, 0, 0],
+  names: ["Учитель", "Ученица 1", "Ученица 2", "Ученица 3"],
+  dice: "🎲",
+  lastLog: "Игра готова. Выберите фишку и кликните на клетку.",
+  ts: 0
+};
+
+let activePlayer = 0;
+let roomCode = "";
+let ws = null;
+let myId = "u_" + Math.random().toString(36).slice(2, 8);
+let connectedPeers = new Set([myId]);
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+
+  cellsData.forEach((cell, idx) => {
+    const div = document.createElement('div');
+    div.className = `cell ${cell.type}`;
+    div.onclick = () => moveActivePlayerTo(idx);
+
+    if (cell.num) {
+      const numEl = document.createElement('div');
+      numEl.className = 'cell-num';
+      numEl.textContent = cell.num;
+      div.appendChild(numEl);
+    }
+
+    const txtEl = document.createElement('div');
+    txtEl.className = 'cell-text';
+    txtEl.textContent = cell.text;
+    if (cell.heart) {
+      const h = document.createElement('span');
+      h.className = 'heart';
+      h.textContent = '♡';
+      txtEl.appendChild(h);
+    }
+    div.appendChild(txtEl);
+
+    const tray = document.createElement('div');
+    tray.className = 'tokens-tray';
+    state.positions.forEach((pos, pIdx) => {
+      if (pos === idx) {
+        const tok = document.createElement('div');
+        tok.className = `token t${pIdx + 1}`;
+        tok.textContent = state.names[pIdx] || `P${pIdx + 1}`;
+        tray.appendChild(tok);
+      }
+    });
+    div.appendChild(tray);
+    board.appendChild(div);
+  });
+
+  document.getElementById('diceVal').textContent = state.dice;
+  document.getElementById('lastAction').textContent = state.lastLog;
+  state.names.forEach((n, i) => {
+    const pill = document.getElementById(`pill-${i}`);
+    if (pill) pill.textContent = n;
+  });
+}
+
+function setActivePlayer(idx, btn) {
+  activePlayer = idx;
+  document.querySelectorAll('.sel-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function broadcastState(actionText) {
+  state.lastLog = actionText;
+  state.ts = Date.now();
+  renderBoard();
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({
+      type: "sync",
+      room: roomCode,
+      sender: myId,
+      state: state
+    }));
+  }
+}
+
+function moveActivePlayerTo(cellIdx) {
+  const customName = document.getElementById('nameInput').value.trim();
+  if (customName) {
+    state.names[activePlayer] = customName;
+  }
+  state.positions[activePlayer] = cellIdx;
+  const targetLabel = cellsData[cellIdx].num ? `клетку №${cellsData[cellIdx].num}` : cellsData[cellIdx].text;
+  broadcastState(`${state.names[activePlayer]} переходит на ${targetLabel}`);
+}
+
+function rollDice() {
+  const val = Math.floor(Math.random() * 6) + 1;
+  state.dice = val;
+  const customName = document.getElementById('nameInput').value.trim();
+  const roller = customName || state.names[activePlayer];
+  broadcastState(`${roller} бросает кубик: выпало ${val}`);
+}
+
+function resetTokens() {
+  state.positions = [0, 0, 0, 0];
+  state.dice = "🎲";
+  broadcastState("Поле сброшено на старт");
+}
+
+function joinRoom() {
+  const inputRoom = document.getElementById('roomInput').value.trim();
+  if (!inputRoom) {
+    alert("Введите любой код комнаты (например, 7742)");
+    return;
+  }
+  roomCode = inputRoom.toLowerCase();
+  const customName = document.getElementById('nameInput').value.trim();
+  if (customName) state.names[activePlayer] = customName;
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('room', roomCode);
+  window.history.replaceState({}, '', url);
+
+  document.getElementById('roomBadge').textContent = `Комната: #${roomCode}`;
+  connectWebSocket();
+}
+
+function connectWebSocket() {
+  if (ws) {
+    try { ws.close(); } catch (e) {}
+  }
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot connecting';
+  txt.textContent = 'Подключение...';
+
+  // Public WebSocket echo/relay channel for lightweight classroom state sync
+  ws = new WebSocket(`wss://ws.ifelse.io`);
+
+  ws.onopen = () => {
+    dot.className = 'status-dot online';
+    txt.textContent = 'Онлайн (синхронизация активна)';
+    ws.send(JSON.stringify({
+      type: "hello",
+      room: roomCode,
+      sender: myId
+    }));
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const msg = JSON.parse(event.data);
+      if (msg.room !== roomCode || msg.sender === myId) return;
+
+      if (msg.type === "hello") {
+        connectedPeers.add(msg.sender);
+        document.getElementById('peersCount').textContent = connectedPeers.size;
+        // Send current board state to newcomer
+        ws.send(JSON.stringify({
+          type: "sync",
+          room: roomCode,
+          sender: myId,
+          state: state
+        }));
+      } else if (msg.type === "sync" && msg.state) {
+        connectedPeers.add(msg.sender);
+        document.getElementById('peersCount').textContent = connectedPeers.size;
+        if (msg.state.ts >= state.ts) {
+          state = msg.state;
+          renderBoard();
+        }
+      }
+    } catch (e) {}
+  };
+
+  ws.onclose = () => {
+    dot.className = 'status-dot';
+    txt.textContent = 'Отключено (нажмите «Подключиться»)';
+  };
+}
+
+function copyInviteLink() {
+  if (!roomCode) {
+    const autoRoom = String(Math.floor(1000 + Math.random() * 9000));
+    document.getElementById('roomInput').value = autoRoom;
+    joinRoom();
+  }
+  navigator.clipboard.writeText(window.location.href).then(() => {
+    alert("Ссылка на комнату скопирована! Отправьте её ученицам (им нужно открыть этот же файл или ссылку с ?room=" + roomCode + ").");
+  }).catch(() => {
+    alert("Код вашей комнаты: " + roomCode + ". Ученицам нужно открыть файл и ввести этот код.");
+  });
+}
+
+// Auto-join if ?room= is in URL
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const r = params.get('room');
+  if (r) {
+    document.getElementById('roomInput').value = r;
+    joinRoom();
+  }
+  renderBoard();
+});
+</script>
+</body>
+</html>
